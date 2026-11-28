@@ -140,6 +140,10 @@ class OutputRenderer:
                 curses.init_pair(33, 141, -1)  # engineering (light lavender)
                 curses.init_pair(34, 189, -1)  # airlock (silver-blue)
                 curses.init_pair(50, curses.COLOR_WHITE, curses.COLOR_YELLOW)
+                # hull integrity bar pairs
+                curses.init_pair(14, curses.COLOR_CYAN, -1)    # hull ok
+                curses.init_pair(15, curses.COLOR_YELLOW, -1)  # hull low
+                curses.init_pair(16, curses.COLOR_RED, -1)     # hull critical
 
                 self.colors_available = True
         except Exception:
@@ -149,7 +153,7 @@ class OutputRenderer:
     def _layout(self):
         maxy, maxx = self.stdscr.getmaxyx()
         header_h = 1
-        status_h = 3
+        status_h = 4
         msg_h = max(4, maxy // 5)
 
         # dostupná výška pro mapu a popis

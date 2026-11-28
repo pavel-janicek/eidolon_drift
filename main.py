@@ -145,7 +145,7 @@ def _compute_map_tiles_from_term(stdscr):
     Logika odpovídá rozložení rendereru: status nahoře, messages dole, popis vpravo pokud prostor dovolí.
     """
     maxy, maxx = stdscr.getmaxyx()
-    status_h = 3
+    status_h = 4
     msg_h = max(4, maxy // 5)
     avail_h = maxy - status_h - msg_h - 5
     if avail_h < MIN_MAP_HEIGHT:

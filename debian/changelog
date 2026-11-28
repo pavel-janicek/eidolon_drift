@@ -1,3 +1,12 @@
+eidolon-drift (1.5.0) unstable; urgency=medium
+  * add hull integrity timer — ship degrades over time, 0% = death
+  * add score system with arcade-style 5-char name entry
+  * save top-10 high scores to ~/.eidolon_scores.json
+  * show leaderboard after escape or death
+  * track unique logs read as score multiplier
+
+ -- Pavel Janíček <pavel.janicek@live.com>  Fri, 28 Nov 2026 12:00:00 +0200
+
 eidolon-drift (1.4.0) unstable; urgency=medium
   * fix game being CPU hungry and limit it to 30 FPS
   * add special items needed to use escape pod

@@ -160,6 +160,10 @@ class Game:
         self.gameState = GameState.RUNNING
         self.popup = PopupRenderer()
 
+        # score tracking
+        self.logs_found = 0
+        self._start_time = time.time()
+
         # messages buffer and debug push helper
         self.messages = []
         # event system
@@ -192,6 +196,10 @@ class Game:
 
         # expose map generator on game for convenience (some code expects game.map.generator)
         self.map.generator = gen
+
+        # hull integrity
+        self.hull_integrity = 100
+        self._hull_tick_counter = 0
 
         # startup flavor messages
         self.push_message(
@@ -546,7 +554,18 @@ class Game:
             self.tick_spawn_ambient()
             self._ambient_tick_counter = 0
 
-        self.popup.tick()  # allow popup to update if needed (e.g. scanning countdown)    
+        # --- HULL INTEGRITY ---
+        self._hull_tick_counter += 1
+        if self._hull_tick_counter >= 150:
+            self.hull_integrity = max(0, self.hull_integrity - 1)
+            self._hull_tick_counter = 0
+            if self.hull_integrity <= 20 and self.hull_integrity % 5 == 0:
+                self.push_message(f"WARNING: Hull integrity critical — {self.hull_integrity}%")
+            if self.hull_integrity == 0:
+                self.handle_death("HULL BREACH: catastrophic decompression.")
+                return
+
+        self.popup.tick()  # allow popup to update if needed (e.g. scanning countdown)
 
     def handle_command(self, cmd):
         try:
@@ -699,167 +718,230 @@ class Game:
                 self.run(self.stdscr)
                 return
 
+    # ------------------------------------------------------------------ SCORE --
+
+    def _compute_score(self):
+        elapsed = max(1, int(time.time() - getattr(self, "_start_time", time.time())))
+        time_penalty = elapsed // 10
+        return max(
+            0,
+            self.player.sanity * 2
+            + self.player.health
+            + getattr(self, "logs_found", 0) * 10
+            - time_penalty,
+        )
+
+    def _load_scores(self):
+        import json
+        from pathlib import Path
+        path = Path.home() / ".eidolon_scores.json"
+        try:
+            with path.open("r", encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, list):
+                return data
+        except Exception:
+            pass
+        return []
+
+    def _save_score(self, name, score, escaped):
+        import json
+        from pathlib import Path
+        path = Path.home() / ".eidolon_scores.json"
+        scores = self._load_scores()
+        scores.append({"name": name, "score": score, "escaped": escaped})
+        scores.sort(key=lambda s: s["score"], reverse=True)
+        scores = scores[:10]
+        try:
+            with path.open("w", encoding="utf-8") as f:
+                json.dump(scores, f)
+        except Exception:
+            pass
+        return scores
+
+    def _enter_name_curses(self, win, y, x, max_w):
+        """Inline 5-char arcade name entry. Returns uppercase string."""
+        name = []
+        curses.curs_set(1)
+        while True:
+            display = "".join(name).ljust(5, "_")
+            try:
+                win.addstr(y, x, display[:5], curses.A_REVERSE)
+                win.refresh()
+            except Exception:
+                pass
+            try:
+                ch = win.getch()
+            except Exception:
+                break
+            if ch in (10, 13):
+                break
+            if ch in (curses.KEY_BACKSPACE, 127, 8):
+                if name:
+                    name.pop()
+            elif ch != -1:
+                c = chr(ch) if 32 <= ch <= 126 else ""
+                if c.isalpha() or c == " ":
+                    if len(name) < 5:
+                        name.append(c.upper())
+        curses.curs_set(0)
+        result = "".join(name).strip() or "?????"
+        return result[:5].upper()
+
+    def _draw_scoreboard(self, win, scores, highlight_name, highlight_score, dialog_w):
+        """Draws top-5 score table into win starting at row offset. Returns next y."""
+        header = f"{'NAME':<6}{'SCORE':>7}  {'ESC':>3}"
+        try:
+            win.addstr(1, 2, header[: dialog_w - 4], curses.A_BOLD)
+            win.addstr(2, 2, "-" * min(len(header), dialog_w - 4), curses.A_DIM)
+        except Exception:
+            pass
+        for i, entry in enumerate(scores[:5]):
+            row_y = 3 + i
+            ename = entry.get("name", "?????")[:5]
+            escore = entry.get("score", 0)
+            eesc = "YES" if entry.get("escaped") else "NO "
+            line = f"{ename:<6}{escore:>7}  {eesc:>3}"
+            attr = curses.A_BOLD if (ename == highlight_name and escore == highlight_score) else curses.A_NORMAL
+            try:
+                win.addstr(row_y, 2, line[: dialog_w - 4], attr)
+            except Exception:
+                pass
+        return 3 + min(len(scores[:5]), 5)
+
+    # ------------------------------------------------------------------ SCORE end --
+
     def _show_escape_dialog(self):
-        """
-        Jednoduchý modální dialog po použití escape podu.
-        Zobrazí final stats a [Ok]. Po Enter / libovolné klávese ukončí hru.
-        """
+        """Escape pod — zobrazí skóre, zadání jména, žebříček."""
+        score = self._compute_score()
         try:
             h, w = self.stdscr.getmaxyx()
         except Exception:
-            # fallback: textové zprávy pokud není stdscr
-            try:
-                self.push_message(
-                    "You successfully used the escape pod and escaped to safety."
-                )
-                self.push_message(
-                    f"Final Health: {getattr(self.player, 'health', 'N/A')}"
-                )
-                self.push_message(
-                    f"Final Sanity: {getattr(self.player, 'sanity', 'N/A')}"
-                )
-            except Exception:
-                pass
-            # ukončí hru
+            self.push_message("You escaped! Score: " + str(score))
             self.gameState = GameState.QUIT
             return
 
-        dialog_w = min(60, w - 4)
+        # Phase 1: name entry
+        dialog_w = min(50, w - 4)
         dialog_h = 7
         x0 = (w - dialog_w) // 2
         y0 = (h - dialog_h) // 2
-
         win = curses.newwin(dialog_h, dialog_w, y0, x0)
         try:
             win.keypad(True)
         except Exception:
             pass
         win.border()
-
         title = " Escape Pod "
         try:
             win.addstr(0, max(1, (dialog_w - len(title)) // 2), title, curses.A_BOLD)
         except Exception:
             pass
-
-        lines = [
-            "You successfully used the escape pod and escaped to safety.",
-            "",
-            f"Final Health: {getattr(self.player, 'health', 'N/A')}",
-            f"Final Sanity: {getattr(self.player, 'sanity', 'N/A')}",
-            "",
-            "[ Ok ]  Press Enter to exit",
-        ]
-
-        for i, line in enumerate(lines, start=1):
-            try:
-                pad = max(0, (dialog_w - 2 - len(line)) // 2)
-                win.addstr(i, 1 + pad, line[: dialog_w - 2])
-            except Exception:
-                pass
-
+        try:
+            win.addstr(1, 2, "YOU ESCAPED!", curses.A_BOLD)
+            win.addstr(2, 2, f"Score: {score}  |  Logs: {self.logs_found}  |  Hull: {self.hull_integrity}%")
+            win.addstr(3, 2, f"Health: {self.player.health}  Sanity: {self.player.sanity}")
+            win.addstr(5, 2, "Enter name (5 chars):  ")
+        except Exception:
+            pass
         win.refresh()
+        name = self._enter_name_curses(win, 5, 24, 5)
 
-        # blokující smyčka: čekej na Enter nebo libovolnou klávesu
+        # Phase 2: save + leaderboard
+        scores = self._save_score(name, score, escaped=True)
+        dialog_h2 = 12
+        y0b = (h - dialog_h2) // 2
+        win2 = curses.newwin(dialog_h2, dialog_w, y0b, x0)
+        try:
+            win2.keypad(True)
+        except Exception:
+            pass
+        win2.border()
+        try:
+            win2.addstr(0, max(1, (dialog_w - len(" High Scores ")) // 2), " High Scores ", curses.A_BOLD)
+        except Exception:
+            pass
+        self._draw_scoreboard(win2, scores, name, score, dialog_w)
+        try:
+            win2.addstr(dialog_h2 - 2, 2, "[ Press Enter to exit ]", curses.A_DIM)
+        except Exception:
+            pass
+        win2.refresh()
         while True:
             try:
-                # čteme přímo z dialogového okna, ne ze stdscr
-                ch = win.getch()
+                ch = win2.getch()
             except KeyboardInterrupt:
-                # ignoruj opakované Ctrl+C během dialogu
-                self.push_message("[debug] escape dialog interrupted by Ctrl+C")
                 continue
-            except Exception as e:
-                # pokud getch selže, ukončí hru
-                self.push_message(f"Exiting game. {e}")
-                self.gameState = GameState.QUIT
-                return
-
-            # Enter nebo Return
-            if ch in (10, 13):
-                self.gameState = GameState.QUIT
-                return
-            # také akceptuj libovolnou jinou klávesu jako potvrzení
-            if ch != -1:
-                self.gameState = GameState.QUIT
-            return
+            except Exception:
+                break
+            if ch in (10, 13) or ch != -1:
+                break
+        self.gameState = GameState.QUIT
         
     def _show_death_dialog(self):
-        """
-        Jednoduchý modální dialog po použití escape podu.
-        Zobrazí final stats a [Ok]. Po Enter / libovolné klávese ukončí hru.
-        """
+        """Game Over — zobrazí skóre, zadání jména, žebříček."""
+        score = self._compute_score()
         try:
             h, w = self.stdscr.getmaxyx()
         except Exception:
-            # fallback: textové zprávy pokud není stdscr
-            try:
-                self.push_message(
-                    "You habe died. Game over."
-                )
-            except Exception:
-                pass
-            # ukončí hru
+            self.push_message("Game over. Score: " + str(score))
             self.gameState = GameState.QUIT
             return
 
-        dialog_w = min(60, w - 4)
+        dialog_w = min(50, w - 4)
         dialog_h = 7
         x0 = (w - dialog_w) // 2
         y0 = (h - dialog_h) // 2
-
         win = curses.newwin(dialog_h, dialog_w, y0, x0)
         try:
             win.keypad(True)
         except Exception:
             pass
         win.border()
-
         title = " Game Over "
         try:
             win.addstr(0, max(1, (dialog_w - len(title)) // 2), title, curses.A_BOLD)
         except Exception:
             pass
-
-        lines = [
-            "You have died. Game over.",
-            "",
-            "",
-            "[ Ok ]  Press Enter to exit",
-        ]
-
-        for i, line in enumerate(lines, start=1):
-            try:
-                pad = max(0, (dialog_w - 2 - len(line)) // 2)
-                win.addstr(i, 1 + pad, line[: dialog_w - 2])
-            except Exception:
-                pass
-
+        try:
+            win.addstr(1, 2, "YOU DIED.", curses.A_BOLD)
+            win.addstr(2, 2, f"Score: {score}  |  Logs: {self.logs_found}  |  Hull: {self.hull_integrity}%")
+            win.addstr(3, 2, f"Health: {self.player.health}  Sanity: {self.player.sanity}")
+            win.addstr(5, 2, "Enter name (5 chars):  ")
+        except Exception:
+            pass
         win.refresh()
+        name = self._enter_name_curses(win, 5, 24, 5)
 
-        # blokující smyčka: čekej na Enter nebo libovolnou klávesu
+        scores = self._save_score(name, score, escaped=False)
+        dialog_h2 = 12
+        y0b = (h - dialog_h2) // 2
+        win2 = curses.newwin(dialog_h2, dialog_w, y0b, x0)
+        try:
+            win2.keypad(True)
+        except Exception:
+            pass
+        win2.border()
+        try:
+            win2.addstr(0, max(1, (dialog_w - len(" High Scores ")) // 2), " High Scores ", curses.A_BOLD)
+        except Exception:
+            pass
+        self._draw_scoreboard(win2, scores, name, score, dialog_w)
+        try:
+            win2.addstr(dialog_h2 - 2, 2, "[ Press Enter to exit ]", curses.A_DIM)
+        except Exception:
+            pass
+        win2.refresh()
         while True:
             try:
-                # čteme přímo z dialogového okna, ne ze stdscr
-                ch = win.getch()
+                ch = win2.getch()
             except KeyboardInterrupt:
-                # ignoruj opakované Ctrl+C během dialogu
-                self.push_message("[debug] escape dialog interrupted by Ctrl+C")
                 continue
-            except Exception as e:
-                # pokud getch selže, ukončí hru
-                self.push_message(f"Exiting game. {e}")
-                self.gameState = GameState.QUIT
-                return
-
-            # Enter nebo Return
-            if ch in (10, 13):
-                self.gameState = GameState.QUIT
-                return
-            # také akceptuj libovolnou jinou klávesu jako potvrzení
-            if ch != -1:
-                self.gameState = GameState.QUIT
-            return    
+            except Exception:
+                break
+            if ch in (10, 13) or ch != -1:
+                break
+        self.gameState = GameState.QUIT
 
     def _handle_escape_confirm(self):
         """
@@ -947,6 +1029,13 @@ class Game:
             return
         
         if action == "inspect_full":
+            if isinstance(payload, dict) and payload.get("type") == "log":
+                log_id = payload.get("id", "")
+                if not hasattr(self, "_seen_logs"):
+                    self._seen_logs = set()
+                if log_id not in self._seen_logs:
+                    self._seen_logs.add(log_id)
+                    self.logs_found += 1
             out = cmdmod._inspect_object(self, payload, full=True)
             if out:
                 self.push_message(out)

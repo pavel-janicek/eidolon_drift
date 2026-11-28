@@ -207,3 +207,44 @@ class StatusRenderer:
 
         except Exception:
             pass
+
+        # --- HULL INTEGRITY BAR ---
+        hull = max(0, min(getattr(self.parent.game, "hull_integrity", 100), 100))
+        hull_pct = hull / 100
+
+        hull_filled = int(hull_pct * bar_len)
+        hull_empty = bar_len - hull_filled
+        hull_filled_str = "#" * hull_filled
+        hull_empty_str = "-" * hull_empty
+
+        hull_text = f"Hull:   {hull}/100 "
+        hull_start_x = 2 + len(hull_text)
+
+        if hull_pct > 0.5:
+            hull_color = curses.color_pair(14) if self.parent.colors_available else 0
+        elif hull_pct > 0.25:
+            hull_color = curses.color_pair(15) if self.parent.colors_available else 0
+        else:
+            hull_color = curses.color_pair(16) if self.parent.colors_available else 0
+
+        hull_y = 3
+
+        try:
+            win.addstr(hull_y, 2, hull_text[:max_line], curses.A_NORMAL)
+            win.addstr(hull_y, hull_start_x, "[", curses.A_NORMAL)
+            if hull_filled > 0:
+                win.addstr(
+                    hull_y,
+                    hull_start_x + 1,
+                    hull_filled_str[:max_line],
+                    hull_color | curses.A_BOLD,
+                )
+            win.addstr(
+                hull_y,
+                hull_start_x + 1 + hull_filled,
+                hull_empty_str[:max_line],
+                curses.A_DIM,
+            )
+            win.addstr(hull_y, hull_start_x + 1 + hull_filled + hull_empty, "]", curses.A_NORMAL)
+        except Exception:
+            pass
