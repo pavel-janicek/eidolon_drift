@@ -1,6 +1,6 @@
 # Eidolon Drift
 
-**Version 1.4.0** - A Terminal-Based Incident Response Game
+**Version 1.5.0** - A Terminal-Based Incident Response Game
 
 ** Controller supported game ***
 
@@ -21,6 +21,8 @@ The game features atmospheric horror elements with sanity mechanics that affect 
 - **Interactive Environment**: Explore different ship sectors with unique characteristics
 - **Atmospheric Messaging**: Ambient messages and events create immersion
 - **Comprehensive Help System**: In-game commands for navigation and information
+- **Hull Integrity Timer**: The ship degrades while you explore; at 0 % the game is over
+- **Score and Leaderboard**: Arcade-style name entry and a local top-10 table
 
 ## Game Mechanics
 
@@ -39,18 +41,37 @@ The game features atmospheric horror elements with sanity mechanics that affect 
 - Certain areas (like anomalies) accelerate sanity loss
 - Medbay sectors restore sanity
 
+### Hull Integrity
+- The hull starts at 100 % and loses 1 % every 5 seconds (about 8 minutes in total)
+- Warnings appear from 20 % down; at 0 % the ship breaks apart and the game ends
+
+### Score
+- Score = sanity × 2 + health + 10 per unique log read − 1 per 10 seconds played
+- It is shown after you escape or die, together with the top scores
+- The top 10 are saved to `~/.eidolon_scores.json`
+
 ### Vision System
 - Full visibility at 100 sanity
 - Vision radius shrinks to minimum 20% as sanity decreases
 - Areas outside vision appear as empty space
 
 ### Objectives
-- Unlock Escape pod
-- Navigate to the Command Module
+- Find the three modules that unlock the escape pod: the Captain's override code,
+  the Engineering stabilizer and the Medbay biometric seal
 - Use the escape pod to complete the mission
 - Survive environmental hazards and maintain sanity
 
 ## Installation
+
+### Debian / Ubuntu / Linux Mint package
+Packages are built for Debian (bookworm, trixie, forky) and Ubuntu (jammy, noble)
+in the [VitexSoftware repository](https://repo.vitexsoftware.com/pool/games/e/eidolon-drift/).
+Download the one for your distribution and install it with apt, which also pulls in
+the dependencies:
+```bash
+sudo apt install ./eidolon-drift_<version>~<distribution>_all.deb
+eidolon-drift
+```
 
 ### Prerequisites
 - Python 3.6+ (tested on 3.6-3.13)
@@ -78,11 +99,9 @@ If you encounter curses-related errors on Windows:
    - Text mode provides basic command-line interface
 
 ### Dependencies
-The game uses only standard Python libraries:
 - `curses` (built-in on Unix systems, install `windows-curses` on Windows)
-- `pathlib` (Python 3.4+)
-- `random` (built-in)
-- `json` (built-in)
+- `pygame` for joystick support (the game runs without it, keyboard only)
+- `evdev` (Linux) as a fallback for controller input when pygame cannot read the controller
 
 
 ## Configuration

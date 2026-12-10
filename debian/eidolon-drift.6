@@ -1,4 +1,4 @@
-.TH EIDOLON\-DRIFT 6 "2026-04-27" "0.9.5" "Games"
+.TH EIDOLON\-DRIFT 6 "2026-11-28" "1.5.0" "Games"
 .SH NAME
 eidolon\-drift \- terminal\-based incident response space horror game
 .SH SYNOPSIS
@@ -65,11 +65,18 @@ Sanity starts at 100 and decreases over time and in hazardous sectors.
 As sanity falls the visible radius shrinks to a minimum of 20 % of its
 original size.
 Medbay sectors restore sanity.
+.SS Hull integrity
+The hull starts at 100 % and loses 1 % every 5 seconds.
+At 0 % the ship breaks apart and the game ends.
+.SS Score
+Sanity \(mu 2 + health + 10 per unique log read \(mi 1 per 10 seconds played.
+The score is shown after you escape or die, with the local top scores.
 .SS Objectives
 .IP \(bu 4
-Explore the ship and navigate to the Command Module.
+Find the Captain's override code, the Engineering stabilizer and the Medbay
+biometric seal that unlock the escape pod.
 .IP \(bu 4
-Activate the emergency pod to complete the mission.
+Activate the escape pod to complete the mission.
 .IP \(bu 4
 Avoid sanity loss from anomaly sectors.
 .SH FILES
@@ -77,7 +84,10 @@ Avoid sanity loss from anomaly sectors.
 .I /usr/share/games/eidolon\-drift/
 Game source and data files.
 .TP
-.I ~/crash.log
+.I ~/.eidolon_scores.json
+The local top\-10 score table.
+.TP
+.I crash.log
 Crash report written to the working directory when an unhandled exception
 occurs.
 .SH BUGS
