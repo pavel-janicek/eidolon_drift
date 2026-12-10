@@ -51,6 +51,36 @@
   </provides>
 
   <releases>
+    <release version="1.5.0" date="2026-11-28">
+      <description>
+        <p>Hull integrity timer, score system and local leaderboard.</p>
+      </description>
+    </release>
+    <release version="1.4.0" date="2026-05-09">
+      <description>
+        <p>Lower CPU use (30 FPS) and special items needed to use the escape pod.</p>
+      </description>
+    </release>
+    <release version="1.3.0" date="2026-05-08">
+      <description>
+        <p>Fixed death handling; interaction through a popup menu.</p>
+      </description>
+    </release>
+    <release version="1.2.0" date="2026-05-02">
+      <description>
+        <p>Joystick support.</p>
+      </description>
+    </release>
+    <release version="1.1.0" date="2026-04-30">
+      <description>
+        <p>Player can no longer leave the playable area; fixes to sanity items.</p>
+      </description>
+    </release>
+    <release version="1.0.0" date="2026-04-29">
+      <description>
+        <p>First stable release.</p>
+      </description>
+    </release>
     <release version="0.9.5" date="2026-04-27">
       <description>
         <p>Fix ambient message rendering and improve Windows compatibility.</p>

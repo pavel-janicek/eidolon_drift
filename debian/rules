@@ -10,6 +10,7 @@ override_dh_auto_install:
 	install -d debian/eidolon-drift/usr/share/games/eidolon-drift
 	cp main.py debian/eidolon-drift/usr/share/games/eidolon-drift/
 	cp -r eidolon debian/eidolon-drift/usr/share/games/eidolon-drift/
+	rm -rf debian/eidolon-drift/usr/share/games/eidolon-drift/eidolon/docker
 	find debian/eidolon-drift -name '__pycache__' -type d -exec rm -rf {} + 2>/dev/null; true
 	find debian/eidolon-drift -name '*.pyc' -delete 2>/dev/null; true
 	install -d debian/eidolon-drift/usr/share/games/eidolon-drift/data

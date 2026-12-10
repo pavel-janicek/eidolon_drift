@@ -1,41 +1,43 @@
 eidolon-drift (1.5.0) unstable; urgency=medium
+
   * add hull integrity timer — ship degrades over time, 0% = death
   * add score system with arcade-style 5-char name entry
   * save top-10 high scores to ~/.eidolon_scores.json
   * show leaderboard after escape or death
-  * track unique logs read as score multiplier
+  * add 10 points to the score for each unique log read
 
- -- Pavel Janíček <pavel.janicek@live.com>  Fri, 28 Nov 2026 12:00:00 +0200
+ -- Pavel Janíček <pavel.janicek@live.com>  Sat, 28 Nov 2026 14:14:15 +0100
 
 eidolon-drift (1.4.0) unstable; urgency=medium
+
   * fix game being CPU hungry and limit it to 30 FPS
   * add special items needed to use escape pod
   * add flair to game
   * Unify keyboard and joystick usage of primary/secondary button
 
--- Pavel Janíček <pavel.janicek@live.com>  Sat, 9 May 2026 20:08:00 +0200
-
+ -- Pavel Janíček <pavel.janicek@live.com>  Sat, 9 May 2026 20:08:00 +0200
 
 eidolon-drift (1.3.0) unstable; urgency=medium
+
   * Fix death handling in game
   * Introduce interaction with game through popup menu
 
--- Pavel Janíček <pavel.janicek@live.com>  Fri, 8 May 2026 19:20:00 +0200
-
+ -- Pavel Janíček <pavel.janicek@live.com>  Fri, 8 May 2026 19:20:00 +0200
 
 eidolon-drift (1.2.0) unstable; urgency=medium
+
   * Add joystick support
 
--- Pavel Janíček <pavel.janicek@live.com>  Sat, 2 May 2026 13:27:00 +0200
-
+ -- Pavel Janíček <pavel.janicek@live.com>  Sat, 2 May 2026 13:27:00 +0200
 
 eidolon-drift (1.1.0) unstable; urgency=medium
+
   * fix a bug where player could go outside playable area
   * fix game mechanics with sanity-based items
   * improve where game based items are stored, into separate json files
   * improve environment description notes
 
--- Pavel Janíček <pavel.janicek@live.com>  Thu, 30 Apr 2026 15:43:00 +0200
+ -- Pavel Janíček <pavel.janicek@live.com>  Thu, 30 Apr 2026 15:43:00 +0200
 
 eidolon-drift (1.0.0-1) unstable; urgency=medium
 

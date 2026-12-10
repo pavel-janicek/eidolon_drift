@@ -136,3 +136,4 @@ debian/debhelper-build-stamp
 debian/.debhelper/
 debian/eidolon-drift/
 debian/files
+debian/*.substvars
